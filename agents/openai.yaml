@@ -1,0 +1,4 @@
+interface:
+  display_name: "Brain Memory"
+  short_description: "Git-backed long-term project memory for Codex"
+  default_prompt: "Use $brain-memory to load the current project's durable memory before we continue."

@@ -1,0 +1,15 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  shell-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run brain-memory script tests
+        run: bash tests/test-brain-memory-scripts.sh
+      - name: Validate skill manifest
+        run: python3 .github/scripts/validate-skill.py
