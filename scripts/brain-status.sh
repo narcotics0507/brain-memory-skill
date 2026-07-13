@@ -28,7 +28,14 @@ fi
 
 if [[ -d "$dir/.git" ]]; then
   branch="$(git -C "$dir" branch --show-current 2>/dev/null || true)"
-  remote="$(git -C "$dir" remote get-url origin 2>/dev/null | sanitize_remote_url || true)"
+  remote_name=""
+  if [[ -n "$branch" ]]; then
+    remote_name="$(git -C "$dir" config --get "branch.$branch.remote" 2>/dev/null || true)"
+  fi
+  remote=""
+  if [[ -n "$remote_name" ]]; then
+    remote="$(git -C "$dir" remote get-url "$remote_name" 2>/dev/null | sanitize_remote_url || true)"
+  fi
   status="$(git -C "$dir" status --short)"
   printf 'Git branch: %s\n' "${branch:-unknown}"
   printf 'Git remote: %s\n' "${remote:-none}"

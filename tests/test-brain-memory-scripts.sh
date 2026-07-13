@@ -62,6 +62,7 @@ git -C "$BRAIN_DIR" push -qu gitee main
 unset BRAIN_MEMORY_SKIP_PULL
 "$SCRIPTS_DIR/brain-status.sh" ProjA > "$TMP_DIR/upstream-status.out" 2>&1
 grep -F "Git branch: main" "$TMP_DIR/upstream-status.out"
+grep -F "Git remote: $TMP_DIR/gitee-remote.git" "$TMP_DIR/upstream-status.out"
 ! grep -F "Brain pull warning:" "$TMP_DIR/upstream-status.out"
 
 git -C "$BRAIN_DIR" branch --unset-upstream
