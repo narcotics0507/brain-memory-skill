@@ -1,0 +1,373 @@
+---
+name: brain-memory
+description: Use when the user says 加载记忆, 加载完整记忆, 搜索记忆, 记忆索引, 记忆状态, 记录记忆, 整理记忆, or 保存记忆 for Git-backed project memory in the brain repository.
+---
+
+# Brain Memory
+
+## Purpose
+
+Use this skill to keep long-term project memory in a Git-backed brain
+repository. The user owns the memory repository; it can be a private GitHub,
+GitLab, Gitea, or other Git remote.
+
+```text
+git@github.com:<user-or-org>/brain.git
+https://gitlab.example.com/<group>/brain.git
+```
+
+Default local path:
+
+```text
+~/Documents/brain
+```
+
+Override the local path with:
+
+```text
+BRAIN_DIR=/path/to/brain
+```
+
+This is an explicit, Git-backed project memory layer. Do not modify Codex
+configuration, enable or disable Codex Memories, or lower Codex's native memory
+priority as part of this skill. Treat brain as a user-invoked project knowledge
+base that complements Codex's own memory and `AGENTS.md`.
+
+Markdown files are the source of truth. SQLite is only a local, rebuildable
+search index/cache and must not replace Markdown as durable memory.
+
+## Trigger Words
+
+Default read/start trigger:
+
+- `加载记忆`
+
+Full-history read trigger:
+
+- `加载完整记忆`
+
+Save/end trigger:
+
+- `保存记忆`
+
+Operational triggers:
+
+- `记忆状态`: show current brain project, git status, and available memory files.
+- `记忆索引`: rebuild the local SQLite/FTS search index.
+- `搜索记忆 <关键词>`: search across the whole brain repository, using the SQLite index when available.
+- `记录记忆 <内容>`: append a candidate memory note to the current project's `inbox.md`.
+- `整理记忆`: promote useful inbox/conversation material into durable files.
+
+Treat these phrases as standard shortcuts. If the user asks explicitly in normal language to read, search, record, organize, or save project memory in `brain`, use this skill too.
+
+## Project Name
+
+Use the current workspace folder basename as the default project name.
+
+Examples:
+
+- cwd `~/Documents/新架构` -> project `新架构`
+- cwd `~/Documents/foo` -> project `foo`
+
+If the user explicitly gives a project name, use that instead.
+
+Brain project directory:
+
+```text
+$BRAIN_DIR/<projectName>
+```
+
+Main memory file:
+
+```text
+$BRAIN_DIR/<projectName>/<projectName>项目记忆.md
+```
+
+Conversation archive directory:
+
+```text
+$BRAIN_DIR/<projectName>/conversations/YYYY/MM
+```
+
+Optional durable files:
+
+```text
+$BRAIN_DIR/<projectName>/index.md
+$BRAIN_DIR/<projectName>/bugs.md
+$BRAIN_DIR/<projectName>/patterns.md
+$BRAIN_DIR/<projectName>/mistakes.md
+$BRAIN_DIR/<projectName>/inbox.md
+$BRAIN_DIR/<projectName>/runbooks/*.md
+```
+
+## Bundled Scripts
+
+Prefer bundled scripts for repeatable operations. They all respect `BRAIN_DIR`
+for tests or alternate checkouts; default is `~/Documents/brain`.
+
+```text
+scripts/brain-status.sh <project>
+scripts/brain-index.sh --rebuild
+scripts/brain-search.sh [--project <project>] <query>
+scripts/brain-load.sh [--full] <project>
+scripts/brain-record.sh <project> <note>
+scripts/brain-save-check.sh <project>
+```
+
+Use scripts for status, indexed search, load previews, quick inbox notes, and
+pre-save secret checks. The SQLite database lives at `.brain-cache/search.sqlite`
+by default and is added to `.git/info/exclude`; it is a generated local cache.
+For actual memory consolidation, still inspect and edit Markdown deliberately
+with the rules below.
+
+## Safety Rules
+
+- Never record real passwords, tokens, webhook URLs, Kubernetes Secret values, private keys, or personal privacy details in clear text.
+- Record variable names, Secret names, and safety rules only.
+- Do not dump full raw chat logs, screenshot base64, or huge command logs.
+- Respect exclusions written in `$BRAIN_DIR/<projectName>/README.md`.
+- Stage only files changed inside the relevant `brain/<projectName>` directory and root brain README if intentionally updated.
+
+## Memory Layers
+
+Use a mixed memory model:
+
+- Main memory: `$BRAIN_DIR/<projectName>/<projectName>项目记忆.md`
+  - Store current durable facts only.
+  - Read this first at the start of future sessions.
+  - Update only when long-term facts, rules, environment information, decisions, workflows, or recurring troubleshooting knowledge changed.
+- Conversation archives: `$BRAIN_DIR/<projectName>/conversations/YYYY/MM/YYYY-MM-DD-<slugTopic>.md`
+  - Store useful session history and reasoning.
+  - Create only for substantive project work.
+- Decisions: `$BRAIN_DIR/<projectName>/decisions/*.md`
+  - Optional.
+  - Use only for major durable decisions that deserve a standalone record.
+- Index: `$BRAIN_DIR/<projectName>/index.md`
+  - Optional.
+  - Store a short entry map: key decisions, runbooks, latest important archives.
+- Runbooks: `$BRAIN_DIR/<projectName>/runbooks/*.md`
+  - Optional.
+  - Store repeatable operating procedures.
+- `bugs.md`, `patterns.md`, `mistakes.md`
+  - Optional.
+  - Store recurring troubleshooting fixes, successful approaches, and anti-patterns.
+- Inbox: `$BRAIN_DIR/<projectName>/inbox.md`
+  - Optional scratchpad for candidate memories created by `记录记忆`.
+  - Do not treat inbox content as durable truth until `整理记忆` or `保存记忆` promotes it.
+- Local SQLite index: `$BRAIN_DIR/.brain-cache/search.sqlite`
+  - Generated cache only.
+  - Rebuild with `记忆索引` or `scripts/brain-index.sh --rebuild`.
+  - Do not stage, commit, manually edit, or treat as source memory.
+
+Substantive project work includes at least one of:
+
+- Reading and summarizing project materials.
+- Making or reviewing project files.
+- Establishing a durable rule, decision, workflow, or environment fact.
+- Troubleshooting a concrete issue and reaching a useful conclusion.
+- Producing a current status, handoff, runbook, or next-step plan.
+
+Non-substantive sessions should not be archived:
+
+- Only `加载记忆` and `保存记忆`.
+- Testing trigger words.
+- Casual chat with no project facts.
+- A status check that produced no new useful information.
+
+## Read Depth
+
+`加载记忆` should load enough context to resume work without flooding the context window:
+
+1. Always read project `README.md`.
+2. Always read the main memory file.
+3. Read `index.md`, `bugs.md`, `patterns.md`, and `mistakes.md` if present and reasonably small.
+4. Inventory these folders if present:
+   - `conversations/`
+   - `decisions/`
+   - `runbooks/`
+5. Read decision files because they are durable by design.
+   - If there are many or very large decision files, read the most recent or most relevant ones and list the rest.
+6. Read the latest 3 conversation archive files, newest first.
+7. List runbook files.
+   - Read `runbooks/README.md` if present.
+   - Read specific runbooks only when the current task needs them.
+8. In the response, state which memory files were loaded and which historical files were only listed.
+
+`加载完整记忆` should load deeper history:
+
+1. Read `README.md`, main memory, decisions, runbook README files, and conversation archives newest first.
+2. Continue until all useful memory is loaded or the context would become too large.
+3. If there are too many or very large files, stop before exhausting context, summarize the unread inventory, and say which files were not loaded.
+
+## Read / Start Workflow
+
+When the user says `加载记忆` or `加载完整记忆`:
+
+1. Ensure the brain directory exists (`$BRAIN_DIR`, or `~/Documents/brain` by default).
+   - If missing, tell the user to clone or initialize their own private brain repository first.
+   - If present, run `git pull --ff-only`.
+2. Determine `<projectName>`.
+3. If the project directory or main memory file does not exist, do not fail and do not ask for confirmation.
+   - Say: `brain 里还没有 <projectName>，本次按新项目处理`
+   - Continue the conversation normally.
+   - On `保存记忆`, create memory files only if the session produced substantive project work.
+4. If present, read:
+   - `$BRAIN_DIR/<projectName>/README.md`
+   - `$BRAIN_DIR/<projectName>/<projectName>项目记忆.md`
+5. Follow the Read Depth rules:
+   - `加载记忆`: default depth, including latest 3 conversation archives.
+   - `加载完整记忆`: deeper history, bounded by context.
+6. Summarize the loaded context briefly and list loaded files.
+
+You may use `scripts/brain-load.sh [--full] <projectName>` as the first pass,
+then read any specific files that the current task needs.
+
+## Status Workflow
+
+When the user says `记忆状态`:
+
+1. Ensure the brain directory exists.
+2. Determine `<projectName>`.
+3. Run `scripts/brain-status.sh <projectName>`.
+4. Summarize:
+   - project directory/main memory present or missing
+   - git branch, remote, clean/dirty state
+   - latest conversation files
+   - whether saving is currently safe or needs cleanup first
+
+Do not create, edit, commit, or push files during status checks.
+
+## Search Workflow
+
+When the user says `搜索记忆 <关键词>`:
+
+1. Ensure the brain directory exists.
+2. Run `scripts/brain-search.sh --project <projectName> <关键词>` when there is a current project; otherwise run `scripts/brain-search.sh <关键词>`.
+3. Read the most relevant matched files before drawing conclusions.
+4. State which project/file each useful match came from.
+
+Search is allowed across projects. Indexed search ranks current project, main
+memory, decisions, runbooks, bugs, and patterns above older conversation
+archives. Do not treat a cross-project hit as current-project truth without
+saying it came from another project.
+
+## Index Workflow
+
+When the user says `记忆索引` or asks to rebuild the search index:
+
+1. Ensure the brain directory exists.
+2. Run `scripts/brain-index.sh --rebuild`.
+3. Confirm the indexed Markdown file count.
+4. Do not commit `.brain-cache/`; it is excluded locally and can be regenerated.
+
+## Record Workflow
+
+When the user says `记录记忆 <内容>`:
+
+1. Determine `<projectName>`.
+2. Use `scripts/brain-record.sh <projectName> <内容>` for a quick candidate note.
+3. The script writes to `inbox.md` only and refuses obvious secret-looking content.
+4. Do not commit immediately unless the user also asks to `保存记忆`.
+
+Use `记录记忆` for short candidate facts, reminders, or follow-up items. Use
+`保存记忆` for full session archival and Git sync.
+
+## Organize Workflow
+
+When the user says `整理记忆`:
+
+1. Ensure the brain directory exists and run `git pull --ff-only`.
+2. Determine `<projectName>`.
+3. Review `inbox.md`, recent conversation archives, and the main memory.
+4. Promote only durable material:
+   - current facts -> main memory
+   - major decisions -> `decisions/*.md`
+   - repeatable procedures -> `runbooks/*.md`
+   - recurring failures/fixes -> `bugs.md`
+   - useful defaults -> `patterns.md`
+   - anti-patterns -> `mistakes.md`
+5. Remove or mark promoted inbox items so they are not promoted twice.
+6. Run `scripts/brain-save-check.sh <projectName>`.
+7. Commit and push only if useful changes remain and the secret check passes.
+
+## Save / End Workflow
+
+When the user says `保存记忆`:
+
+1. Ensure the brain directory exists.
+   - If missing, tell the user to clone or initialize their own private brain repository first.
+   - If present, run `git pull --ff-only`.
+   - If pull fails because of conflicts, stop and report the conflict.
+2. Determine `<projectName>`.
+3. Decide whether this session produced substantive project work using the Memory Layers rules.
+   - If not substantive, do not create files and do not commit.
+   - Final response should say: `本次没有可归档的项目实质内容，未创建 brain 文件，未提交`
+   - Stop the save workflow here.
+4. Create a human-readable `<shortTopic>` for this session.
+   - Base it on the actual project work, not on trigger words such as `加载记忆` or `保存记忆`.
+   - Prefer `主要对象 + 动作/问题` in concise Chinese or mixed Chinese/English.
+   - Do not include the date or `<projectName>` in `<shortTopic>`.
+   - Good examples: `KCloud-S WAF 跳转排查`, `K3Cloud WAF 发布`, `shopify-back 证书链路排查`.
+   - If there are several unrelated topics, choose the most durable outcome or use a concise combined topic.
+5. Derive save names from the same `<shortTopic>`:
+   - Codex task title: `<shortTopic>`
+   - Git commit subject: `docs: <shortTopic>`
+   - Conversation archive filename: `YYYY-MM-DD-<slugTopic>.md`, where `<slugTopic>` is a short ASCII kebab-case slug when practical, or a concise readable Chinese topic if ASCII would be unclear.
+6. If `$BRAIN_DIR/<projectName>` does not exist, create it as a new project memory directory.
+7. If `$BRAIN_DIR/<projectName>/README.md` does not exist, create a concise README with:
+   - project name
+   - main memory file name
+   - reminder to exclude unrelated content
+   - reminder not to store secrets
+8. Create `$BRAIN_DIR/<projectName>/conversations/YYYY/MM` if needed.
+9. Write a conversation archive named:
+
+```text
+conversations/YYYY/MM/YYYY-MM-DD-<slugTopic>.md
+```
+
+10. Archive content should include:
+   - 本次目标
+   - 读取过的资料
+   - 关键结论
+   - 做过的改动
+   - 验证结果
+   - 当前状态
+   - 遗留问题
+   - 下次继续前应先读哪些文件
+11. If the main memory file does not exist, create it by reading the current project folder and summarizing the durable project facts.
+12. If the main memory file exists, update it only if the session produced durable new facts, rules, environment information, deployment changes, important decisions, or recurring troubleshooting knowledge.
+13. If the session produced a major standalone decision, create or update an appropriate file under `decisions/`.
+14. Before committing, run `scripts/brain-save-check.sh <projectName>` and verify there are no clear-text secrets.
+15. Run `git status`. If there are no changes, do not commit, do not rename the task, and say no brain changes were needed.
+16. Commit with the subject `docs: <shortTopic>` and push to `master`.
+17. After a successful commit and push, rename the current Codex task to `<shortTopic>` when a thread-title tool is available.
+   - In the Codex app, use `codex_app.set_thread_title` and omit `threadId` to target the current task.
+   - If no thread-title tool is available, skip renaming and include the suggested title in the final response.
+   - Do not rename the task for failed saves, no-op saves, or sessions that did not create/update a conversation archive.
+18. Final response must include:
+   - Commit SHA
+   - Branch pushed
+   - Files written or updated
+   - Task title, if renamed or suggested
+
+Suggested commit messages:
+
+```text
+docs: <shortTopic>
+```
+
+## If Project Memory Does Not Exist
+
+If this is the first memory for a project, `加载记忆` should not block. Treat the project as new and continue.
+
+On `保存记忆`, create files only if the session produced substantive project work:
+
+- `$BRAIN_DIR/<projectName>/README.md`
+- `$BRAIN_DIR/<projectName>/<projectName>项目记忆.md`
+- `$BRAIN_DIR/<projectName>/conversations/YYYY/MM/YYYY-MM-DD-<slugTopic>.md`
+- optional `$BRAIN_DIR/<projectName>/index.md` if it helps future loading
+
+Then commit, push, and rename the Codex task using the Save / End Workflow title rules.
+
+Keep the main memory practical. It should help the next session resume work quickly, not preserve every detail.
