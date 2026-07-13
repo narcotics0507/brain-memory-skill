@@ -9,7 +9,7 @@ description: Use when the user says 加载记忆, 加载完整记忆, 搜索记�
 
 Use this skill to keep long-term project memory in a Git-backed brain
 repository. The user owns the memory repository; it can be a private GitHub,
-GitLab, Gitea, or other Git remote.
+GitLab, Gitee, Gitea, or other Git remote.
 
 ```text
 git@github.com:<user-or-org>/brain.git
@@ -205,7 +205,8 @@ When the user says `加载记忆` or `加载完整记忆`:
 
 1. Ensure the brain directory exists (`$BRAIN_DIR`, or `~/Documents/brain` by default).
    - If missing, tell the user to clone or initialize their own private brain repository first.
-   - If present, run `git pull --ff-only`.
+   - If present, run `git pull --ff-only` on the current branch's configured upstream.
+   - If no upstream exists, tell the user to configure one with `git push -u <remote> <branch>`.
 2. Determine `<projectName>`.
 3. If the project directory or main memory file does not exist, do not fail and do not ask for confirmation.
    - Say: `brain 里还没有 <projectName>，本次按新项目处理`
@@ -276,7 +277,8 @@ Use `记录记忆` for short candidate facts, reminders, or follow-up items. Use
 
 When the user says `整理记忆`:
 
-1. Ensure the brain directory exists and run `git pull --ff-only`.
+1. Ensure the brain directory exists and run `git pull --ff-only` on the current branch's configured upstream.
+   - If no upstream exists, tell the user to configure one with `git push -u <remote> <branch>`.
 2. Determine `<projectName>`.
 3. Review `inbox.md`, recent conversation archives, and the main memory.
 4. Promote only durable material:
@@ -296,7 +298,8 @@ When the user says `保存记忆`:
 
 1. Ensure the brain directory exists.
    - If missing, tell the user to clone or initialize their own private brain repository first.
-   - If present, run `git pull --ff-only`.
+   - If present, run `git pull --ff-only` on the current branch's configured upstream.
+   - If no upstream exists, tell the user to configure one with `git push -u <remote> <branch>`.
    - If pull fails because of conflicts, stop and report the conflict.
 2. Determine `<projectName>`.
 3. Decide whether this session produced substantive project work using the Memory Layers rules.
@@ -340,7 +343,7 @@ conversations/YYYY/MM/YYYY-MM-DD-<slugTopic>.md
 13. If the session produced a major standalone decision, create or update an appropriate file under `decisions/`.
 14. Before committing, run `scripts/brain-save-check.sh <projectName>` and verify there are no clear-text secrets.
 15. Run `git status`. If there are no changes, do not commit, do not rename the task, and say no brain changes were needed.
-16. Commit with the subject `docs: <shortTopic>` and push to `master`.
+16. Commit with the subject `docs: <shortTopic>` and push the current branch's configured upstream. Stop and report the setup command pattern `git push -u <remote> <branch>` if no upstream exists.
 17. After a successful commit and push, rename the current Codex task to `<shortTopic>` when a thread-title tool is available.
    - In the Codex app, use `codex_app.set_thread_title` and omit `threadId` to target the current task.
    - If no thread-title tool is available, skip renaming and include the suggested title in the final response.
