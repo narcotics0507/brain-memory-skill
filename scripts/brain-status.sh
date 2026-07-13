@@ -9,7 +9,6 @@ project="${1:-$(default_project)}"
 dir="$(brain_dir)"
 
 require_brain_dir
-maybe_pull_brain
 
 printf 'Brain dir: %s\n' "$dir"
 printf 'Project: %s\n' "$project"

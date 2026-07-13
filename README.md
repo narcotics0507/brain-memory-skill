@@ -25,13 +25,30 @@ mkdir -p "$CODEX_HOME/skills"
 git clone https://github.com/narcotics0507/brain-memory-skill.git "$CODEX_HOME/skills/brain-memory"
 ```
 
+### 可复用 Fork 模板（二选一）
+
+上面是本项目的实际安装地址。若从自己的 GitHub fork 安装，请不要再运行上面的 clone，而是把 `<owner>` 替换为你的用户名或组织名后使用：
+
+```bash
+CODEX_HOME="${CODEX_HOME:-$HOME/.codex}"
+mkdir -p "$CODEX_HOME/skills"
+git clone https://github.com/<owner>/brain-memory-skill.git "$CODEX_HOME/skills/brain-memory"
+```
+
 安装后新开一个 Codex 任务，使 Skill 重新被发现。这里克隆的是公开代码，不是你的私有记忆数据。
 
 ## 初始化私有 brain 仓库
 
-以下命令在默认数据目录创建独立仓库和首个提交：
+> [!WARNING]
+> 以下代码块只适用于全新或空目录。若跳过预检，`printf ... > README.md` 会覆盖已有 `README.md`。目录非空、已有本地数据或已有私有远程仓库时，不要运行本段；请使用下方“已有私有仓库”的 clone 方案，或保留现有仓库并让 `BRAIN_DIR` 指向它。
+
+以下命令先拒绝非空目录，再在默认数据目录创建独立仓库和首个提交：
 
 ```bash
+if [ -d "$HOME/Documents/brain" ] && [ -n "$(ls -A "$HOME/Documents/brain")" ]; then
+  printf 'Refusing to initialize non-empty directory: %s\n' "$HOME/Documents/brain" >&2
+  exit 1
+fi
 mkdir -p "$HOME/Documents/brain"
 cd "$HOME/Documents/brain"
 git init -b main
@@ -64,7 +81,7 @@ git push -u origin main
 
 ### 已有私有仓库
 
-已有 brain 数据时，直接克隆到默认目录，不要再次执行 `git init`：
+已有私有远程仓库时，选择一个不存在或为空的目标目录直接克隆，不要再次执行 `git init`：
 
 ```bash
 git clone git@github.com:<owner>/brain.git "$HOME/Documents/brain"
@@ -89,7 +106,7 @@ git clone git@gitlab.com:<namespace>/brain.git "$BRAIN_DIR"
 | --- | --- |
 | `加载记忆` | 加载当前项目的主要记忆、索引和最近 3 份会话归档 |
 | `加载完整记忆` | 在上下文容量允许范围内加载更完整的历史 |
-| `记忆状态` | 只读检查项目文件、Git 分支/远程/工作区和最近归档 |
+| `记忆状态` | 只读检查项目文件、Git 分支/远程/工作区和最近归档；不拉取、不写入 |
 | `记忆索引` | 重建本地 SQLite/FTS 搜索索引 |
 | `搜索记忆 <关键词>` | 搜索当前项目或整个 brain，并读取相关命中 |
 | `记录记忆 <内容>` | 将候选内容写入当前项目 `inbox.md`，不立即提交 |
@@ -119,7 +136,8 @@ Markdown 文件是事实来源；`.brain-cache/search.sqlite` 可随时用 `记�
 
 ## Git 同步行为
 
-- `加载记忆`、`整理记忆` 和 `保存记忆` 在当前分支已配置上游时运行 `git pull --ff-only`。
+- `加载记忆`、`加载完整记忆`、`记忆索引`、`搜索记忆`、`记录记忆`、`整理记忆` 和 `保存记忆` 可能在开始工作前，对当前分支已配置的上游运行 `git pull --ff-only` 进行快进同步。
+- `记忆状态` 始终是只读操作：它不会拉取远程内容，也不会创建、编辑、提交或推送文件。
 - `保存记忆` 仅在会话有可归档内容且安全检查通过时，以 `docs: <shortTopic>` 提交，并推送到当前分支已配置的上游。
 - 没有上游时，先按实际名称运行 `git push -u <remote> <branch>`；可用 `git remote -v`、`git branch --show-current` 和 `git branch -vv` 检查配置。
 - 快进拉取冲突、安全检查失败或工作区不适合提交时，Skill 会停止并报告，不会强制覆盖历史。

@@ -59,21 +59,40 @@ git init --bare -q "$TMP_DIR/gitee-remote.git"
 git -C "$BRAIN_DIR" remote add gitee "$TMP_DIR/gitee-remote.git"
 git -C "$BRAIN_DIR" push -qu gitee main
 
+git clone -q --branch main "$TMP_DIR/gitee-remote.git" "$TMP_DIR/remote-writer"
+printf '%s\n' '- Remote durable fact: configured-upstream pulls are tested with brain-load.' >> "$TMP_DIR/remote-writer/ProjA/ProjA项目记忆.md"
+git -C "$TMP_DIR/remote-writer" add ProjA/ProjA项目记忆.md
+git -C "$TMP_DIR/remote-writer" -c user.name='Brain Test' -c user.email='brain-test@example.invalid' commit -qm 'add remote memory fact'
+git -C "$TMP_DIR/remote-writer" push -q
+
 unset BRAIN_MEMORY_SKIP_PULL
-"$SCRIPTS_DIR/brain-status.sh" ProjA > "$TMP_DIR/upstream-status.out" 2>&1
-grep -F "Git branch: main" "$TMP_DIR/upstream-status.out"
-grep -F "Git remote: $TMP_DIR/gitee-remote.git" "$TMP_DIR/upstream-status.out"
-! grep -F "Brain pull warning:" "$TMP_DIR/upstream-status.out"
+export BRAIN_MEMORY_REQUIRE_PULL=1
+"$SCRIPTS_DIR/brain-load.sh" ProjA > "$TMP_DIR/upstream-load.out" 2>&1
+grep -F "Remote durable fact: configured-upstream pulls are tested with brain-load." "$TMP_DIR/upstream-load.out"
+! grep -F "Brain pull warning:" "$TMP_DIR/upstream-load.out"
 
 git -C "$BRAIN_DIR" branch --unset-upstream
-"$SCRIPTS_DIR/brain-status.sh" ProjA > "$TMP_DIR/no-upstream-status.out" 2>&1
-grep -F "Brain pull skipped: current branch has no upstream. Configure one with: git push -u <remote> <branch>" "$TMP_DIR/no-upstream-status.out"
+"$SCRIPTS_DIR/brain-load.sh" ProjA > "$TMP_DIR/no-upstream-load.out" 2>&1
+grep -F "Brain pull skipped: current branch has no upstream. Configure one with: git push -u <remote> <branch>" "$TMP_DIR/no-upstream-load.out"
 
 git -C "$BRAIN_DIR" branch --set-upstream-to=gitee/main main
+git -C "$BRAIN_DIR" remote set-url gitee "$TMP_DIR/unavailable-remote.git"
+if ! "$SCRIPTS_DIR/brain-status.sh" ProjA > "$TMP_DIR/read-only-status.out" 2>&1; then
+  cat "$TMP_DIR/read-only-status.out" >&2
+  echo "expected brain-status.sh to remain read-only when its configured remote is unavailable" >&2
+  exit 1
+fi
+grep -F "Project: ProjA" "$TMP_DIR/read-only-status.out"
+grep -F "Git remote: $TMP_DIR/unavailable-remote.git" "$TMP_DIR/read-only-status.out"
+! grep -F "Brain pull warning:" "$TMP_DIR/read-only-status.out"
+
+unset BRAIN_MEMORY_REQUIRE_PULL
+git -C "$BRAIN_DIR" remote set-url gitee "$TMP_DIR/gitee-remote.git"
 export BRAIN_MEMORY_SKIP_PULL=1
 
 "$SCRIPTS_DIR/brain-status.sh" ProjA > "$TMP_DIR/status.out"
 grep -F "Project: ProjA" "$TMP_DIR/status.out"
+grep -F "Git remote: $TMP_DIR/gitee-remote.git" "$TMP_DIR/status.out"
 grep -F "Git status: clean" "$TMP_DIR/status.out"
 grep -F "Main memory: present" "$TMP_DIR/status.out"
 
