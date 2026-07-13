@@ -45,16 +45,27 @@ git clone https://github.com/<owner>/brain-memory-skill.git "$CODEX_HOME/skills/
 以下命令先拒绝非空目录，再在默认数据目录创建独立仓库和首个提交：
 
 ```bash
-if [ -d "$HOME/Documents/brain" ] && [ -n "$(ls -A "$HOME/Documents/brain")" ]; then
-  printf 'Refusing to initialize non-empty directory: %s\n' "$HOME/Documents/brain" >&2
-  exit 1
-fi
-mkdir -p "$HOME/Documents/brain"
-cd "$HOME/Documents/brain"
-git init -b main
-printf '# My Brain\n\nPrivate project memory. Never store secrets.\n' > README.md
-git add README.md
-git commit -m "docs: initialize private brain"
+(
+  set -eu
+  brain_dir="$HOME/Documents/brain"
+  if [ -e "$brain_dir" ] && [ ! -d "$brain_dir" ]; then
+    printf 'Refusing to initialize non-directory path: %s\n' "$brain_dir" >&2
+    exit 1
+  fi
+  if [ -d "$brain_dir" ]; then
+    entries="$(ls -A "$brain_dir")"
+    if [ -n "$entries" ]; then
+      printf 'Refusing to initialize non-empty directory: %s\n' "$brain_dir" >&2
+      exit 1
+    fi
+  fi
+  mkdir -p "$brain_dir"
+  cd "$brain_dir"
+  git init -b main
+  printf '# My Brain\n\nPrivate project memory. Never store secrets.\n' > README.md
+  git add README.md
+  git commit -m "docs: initialize private brain"
+)
 ```
 
 然后在所选平台创建一个空的私有仓库。常见 SSH 地址格式如下：
@@ -140,7 +151,7 @@ Markdown 文件是事实来源；`.brain-cache/search.sqlite` 可随时用 `记�
 - `记忆状态` 始终是只读操作：它不会拉取远程内容，也不会创建、编辑、提交或推送文件。
 - `保存记忆` 仅在会话有可归档内容且安全检查通过时，以 `docs: <shortTopic>` 提交，并推送到当前分支已配置的上游。
 - 没有上游时，先按实际名称运行 `git push -u <remote> <branch>`；可用 `git remote -v`、`git branch --show-current` 和 `git branch -vv` 检查配置。
-- 快进拉取冲突、安全检查失败或工作区不适合提交时，Skill 会停止并报告，不会强制覆盖历史。
+- 加载、索引、搜索和记录脚本在拉取失败时默认打印警告，并继续使用本地记忆；如需严格模式，设置 `BRAIN_MEMORY_REQUIRE_PULL=1`，拉取失败即停止。`整理记忆` 和 `保存记忆` 遇到拉取冲突时会停止。任何流程都不会强制覆盖 Git 历史。
 
 因此 GitHub、GitLab、Gitee、Gitea 以及任何支持 Git 跟踪分支（tracking branch）的托管服务都可使用。
 
