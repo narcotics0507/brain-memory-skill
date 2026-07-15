@@ -136,7 +136,7 @@ Use a mixed memory model:
   - Store current durable facts only.
   - Read this first at the start of future sessions.
   - Update only when long-term facts, rules, environment information, decisions, workflows, or recurring troubleshooting knowledge changed.
-- Conversation archives: `$BRAIN_DIR/<projectName>/conversations/YYYY/MM/YYYY-MM-DD-<slugTopic>.md`
+- Conversation archives: `$BRAIN_DIR/<projectName>/conversations/YYYY/MM/YYYY-MM-DD-<archiveTopic>.md`
   - Store useful session history and reasoning.
   - Create only for substantive project work.
 - Decisions: `$BRAIN_DIR/<projectName>/decisions/*.md`
@@ -315,7 +315,8 @@ When the user says `保存记忆`:
 5. Derive save names from the same `<shortTopic>`:
    - Codex task title: `<shortTopic>`
    - Git commit subject: `docs: <shortTopic>`
-   - Conversation archive filename: `YYYY-MM-DD-<slugTopic>.md`, where `<slugTopic>` is a short ASCII kebab-case slug when practical, or a concise readable Chinese topic if ASCII would be unclear.
+   - Conversation archive filename: by default, `YYYY-MM-DD-<shortTopic>.md`. Keep the concise Chinese or mixed Chinese/English topic unchanged in the filename; do not translate or transliterate it merely to create an ASCII slug.
+   - Use `YYYY-MM-DD-<slugTopic>.md` with a short ASCII kebab-case `<slugTopic>` only when the user explicitly asks for English filenames.
 6. If `$BRAIN_DIR/<projectName>` does not exist, create it as a new project memory directory.
 7. If `$BRAIN_DIR/<projectName>/README.md` does not exist, create a concise README with:
    - project name
@@ -326,7 +327,7 @@ When the user says `保存记忆`:
 9. Write a conversation archive named:
 
 ```text
-conversations/YYYY/MM/YYYY-MM-DD-<slugTopic>.md
+conversations/YYYY/MM/YYYY-MM-DD-<archiveTopic>.md
 ```
 
 10. Archive content should include:
@@ -368,7 +369,7 @@ On `保存记忆`, create files only if the session produced substantive project
 
 - `$BRAIN_DIR/<projectName>/README.md`
 - `$BRAIN_DIR/<projectName>/<projectName>项目记忆.md`
-- `$BRAIN_DIR/<projectName>/conversations/YYYY/MM/YYYY-MM-DD-<slugTopic>.md`
+- `$BRAIN_DIR/<projectName>/conversations/YYYY/MM/YYYY-MM-DD-<archiveTopic>.md`
 - optional `$BRAIN_DIR/<projectName>/index.md` if it helps future loading
 
 Then commit, push, and rename the Codex task using the Save / End Workflow title rules.
