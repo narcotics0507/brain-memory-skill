@@ -1,6 +1,6 @@
 ---
 name: brain-memory
-description: Use when the user says 加载记忆, 加载完整记忆, 搜索记忆, 记忆索引, 记忆状态, 记录记忆, 整理记忆, or 保存记忆 for Git-backed project memory in the brain repository.
+description: Use when the user says 加载记忆, 加载完整记忆, 搜索记忆, 记忆索引, 记忆状态, 记录记忆, 整理记忆, 保存记忆, or 保存记忆并归档资料 for Git-backed project memory in the brain repository.
 ---
 
 # Brain Memory
@@ -49,6 +49,7 @@ Full-history read trigger:
 Save/end trigger:
 
 - `保存记忆`
+- `保存记忆并归档资料`（先列出候选资料，须经用户明确确认后才归档）
 
 Operational triggers:
 
@@ -58,7 +59,7 @@ Operational triggers:
 - `记录记忆 <内容>`: append a candidate memory note to the current project's `inbox.md`.
 - `整理记忆`: promote useful inbox/conversation material into durable files.
 
-Treat these phrases as standard shortcuts. If the user asks explicitly in normal language to read, search, record, organize, or save project memory in `brain`, use this skill too.
+Treat these phrases as standard shortcuts. If the user asks explicitly in normal language to read, search, record, organize, save, or snapshot project memory/materials in `brain`, use this skill too.
 
 ## Project Name
 
@@ -127,6 +128,8 @@ with the rules below.
 - Do not dump full raw chat logs, screenshot base64, or huge command logs.
 - Respect exclusions written in `$BRAIN_DIR/<projectName>/README.md`.
 - Stage only files changed inside the relevant `brain/<projectName>` directory and root brain README if intentionally updated.
+- Never copy, stage, commit, or push an original local file merely because it was read during a session. Original files require the confirmed material-snapshot workflow below.
+- A private Git remote is not a reason to weaken secret handling: never archive real passwords, tokens, private keys, `.env` files, or packet captures. Do not reveal excluded file contents in a candidate list.
 
 ## Memory Layers
 
@@ -139,6 +142,9 @@ Use a mixed memory model:
 - Conversation archives: `$BRAIN_DIR/<projectName>/conversations/YYYY/MM/YYYY-MM-DD-<archiveTopic>.md`
   - Store useful session history and reasoning.
   - Create only for substantive project work.
+- Material snapshots: `$BRAIN_DIR/<projectName>/sources/YYYY/MM/YYYY-MM-DD-<archiveTopic>/`
+  - Store user-approved, recoverable copies of a small, bounded set of source files used in one session.
+  - Never create snapshots automatically during ordinary `保存记忆`.
 - Decisions: `$BRAIN_DIR/<projectName>/decisions/*.md`
   - Optional.
   - Use only for major durable decisions that deserve a standalone record.
@@ -273,6 +279,61 @@ When the user says `记录记忆 <内容>`:
 Use `记录记忆` for short candidate facts, reminders, or follow-up items. Use
 `保存记忆` for full session archival and Git sync.
 
+## Confirmed Material Snapshot Workflow
+
+When the user says `保存记忆并归档资料`, use a two-phase workflow. The
+conversation archive, durable memory updates, and approved material copies are
+saved together only after the user confirms the exact files.
+
+### Phase 1: Candidate review — no write or upload
+
+1. Ensure the brain directory exists and run the same read-only preflight as
+   `保存记忆`: pull the configured upstream, determine `<projectName>`, decide
+   whether the session is substantive, and derive `<shortTopic>`.
+2. Build a bounded candidate list from only:
+   - regular files actually read during the current session; and
+   - regular files whose paths the user explicitly supplied for archival.
+   Do not recurse through a directory, infer files from a pasted path alone, or
+   add files merely mentioned in an old memory/archive.
+3. For each safe candidate, show a numbered list with its absolute local path,
+   type, byte size, and modification time. Do not copy it yet.
+4. Exclude and report only the count/category (never the content) of files that
+   are symlinks, directories, secret-looking by name or scan, or packet/browser
+   captures (`.pcap`, `.pcapng`, `.har`). An explicit confirmation must not
+   override these exclusions; a user must first redact the material.
+5. Files larger than 25 MiB are not ordinary candidates. Report them separately
+   and require a separate explicit instruction plus a configured Git LFS or
+   other approved backup destination; never enable LFS automatically.
+6. Ask the user to reply with exact candidate numbers/paths, `全部安全候选`, or
+   `不归档任何资料`.
+7. Stop here. Before that explicit reply, do not create or modify brain files,
+   copy material, stage, commit, push, or rename the Codex task.
+
+### Phase 2: Confirmed snapshot and save
+
+1. Accept only the files explicitly confirmed by the user. Re-check each file
+   is a regular file and repeat the secret/safety scan immediately before copy.
+   If it changed after Phase 1, show its new metadata and ask again.
+2. Run the normal Save / End Workflow, but before its pre-commit safety check,
+   copy each approved file without moving or modifying its local original into:
+
+```text
+sources/YYYY/MM/YYYY-MM-DD-<archiveTopic>/files/
+```
+
+   Preserve a path relative to the current project when possible. For a file
+   outside the project, use a collision-safe filename under `files/external/`.
+3. Create `sources/YYYY/MM/YYYY-MM-DD-<archiveTopic>/manifest.md` recording,
+   for every copied file: original local path, repository-relative snapshot
+   path, byte size, modification time, SHA-256, and source Git revision when
+   available. Do not include file content in the manifest.
+4. Add an `归档资料` section to the conversation archive linking the snapshot
+   paths and manifest. If the user chose `不归档任何资料`, save the memory
+   normally and state that no original files were copied.
+5. Run `scripts/brain-save-check.sh <projectName>`, stage only the relevant
+   project files, then commit and push once. The final response must name the
+   exact files copied and the commit SHA.
+
 ## Organize Workflow
 
 When the user says `整理记忆`:
@@ -295,6 +356,10 @@ When the user says `整理记忆`:
 ## Save / End Workflow
 
 When the user says `保存记忆`:
+
+This ordinary workflow archives memory only. Do not copy original local
+materials unless the user used the separate `保存记忆并归档资料` trigger and
+completed its explicit confirmation step.
 
 1. Ensure the brain directory exists.
    - If missing, tell the user to clone or initialize their own private brain repository first.
