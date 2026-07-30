@@ -1,6 +1,6 @@
 ---
 name: brain-memory
-description: Use when the user says 加载记忆, 加载完整记忆, 搜索记忆, 记忆索引, 记忆状态, 记录记忆, 整理记忆, 保存记忆, or 保存记忆并归档资料 for Git-backed project memory in the brain repository.
+description: Use when the user says 加载记忆, 加载完整记忆, 搜索记忆, 记忆索引, 记忆状态, 记录记忆, 整理记忆, 保存记忆, 保存完整记忆, 保存记忆并归档资料, or 保存完整记忆并归档资料 for Git-backed project memory in the brain repository.
 ---
 
 # Brain Memory
@@ -49,7 +49,9 @@ Full-history read trigger:
 Save/end trigger:
 
 - `保存记忆`
+- `保存完整记忆`（保留完整证据链、时间线和附件候选；须确认附件后再提交）
 - `保存记忆并归档资料`（先列出候选资料，须经用户明确确认后才归档）
+- `保存完整记忆并归档资料`（`保存完整记忆` 的显式同义写法）
 
 Operational triggers:
 
@@ -144,7 +146,7 @@ Use a mixed memory model:
   - Create only for substantive project work.
 - Material snapshots: `$BRAIN_DIR/<projectName>/sources/YYYY/MM/YYYY-MM-DD-<archiveTopic>/`
   - Store user-approved, recoverable copies of a small, bounded set of source files used in one session.
-  - Never create snapshots automatically during ordinary `保存记忆`.
+  - Create them only after the explicit attachment-candidate confirmation used by `保存完整记忆` or `保存记忆并归档资料`; never create them during ordinary `保存记忆`.
 - Decisions: `$BRAIN_DIR/<projectName>/decisions/*.md`
   - Optional.
   - Use only for major durable decisions that deserve a standalone record.
@@ -175,7 +177,7 @@ Substantive project work includes at least one of:
 
 Non-substantive sessions should not be archived:
 
-- Only `加载记忆` and `保存记忆`.
+- Only a load/save trigger with no resulting project work.
 - Testing trigger words.
 - Casual chat with no project facts.
 - A status check that produced no new useful information.
@@ -281,7 +283,7 @@ Use `记录记忆` for short candidate facts, reminders, or follow-up items. Use
 
 ## Confirmed Material Snapshot Workflow
 
-When the user says `保存记忆并归档资料`, use a two-phase workflow. The
+When the user says `保存记忆并归档资料`, `保存完整记忆`, or `保存完整记忆并归档资料`, use a two-phase workflow. The
 conversation archive, durable memory updates, and approved material copies are
 saved together only after the user confirms the exact files.
 
@@ -314,8 +316,9 @@ saved together only after the user confirms the exact files.
 1. Accept only the files explicitly confirmed by the user. Re-check each file
    is a regular file and repeat the secret/safety scan immediately before copy.
    If it changed after Phase 1, show its new metadata and ask again.
-2. Run the normal Save / End Workflow, but before its pre-commit safety check,
-   copy each approved file without moving or modifying its local original into:
+2. Run the matching Save / End Workflow (`保存完整记忆` uses the Complete Save
+   Workflow), but before its pre-commit safety check, copy each approved file
+   without moving or modifying its local original into:
 
 ```text
 sources/YYYY/MM/YYYY-MM-DD-<archiveTopic>/files/
@@ -419,6 +422,41 @@ conversations/YYYY/MM/YYYY-MM-DD-<archiveTopic>.md
    - Branch pushed
    - Files written or updated
    - Task title, if renamed or suggested
+
+## Complete Save Workflow
+
+When the user says `保存完整记忆`, complete the Confirmed Material Snapshot
+Workflow's candidate-review phase first. After the user confirms the exact
+attachments, follow the Save / End Workflow, add the following to the
+conversation archive before its pre-commit safety check, and perform the
+completeness gate. Do not create an attachment copy until the confirmation.
+
+1. Add these sections to the archive:
+   - `证据索引`: every material actually read this session, its path/URL or
+     identity, purpose, and modification time/revision/hash when available.
+     Label inaccessible, excluded, or sensitive material without exposing its
+     content.
+   - `操作与变更时间线`: meaningful investigation, configuration, and file
+     changes in causal order; include before/after state when known.
+   - `决策与依据`: each durable decision, alternatives considered, and the
+     evidence supporting it. Mark assumptions and inferences explicitly.
+   - `验证与未验证项`: commands, UI checks, test results, expected outcome,
+     remaining gaps, risks, and any safe rollback/recovery path.
+   - `续办清单`: concrete owner-free next actions plus an ordered list of
+     files/archives to read first when resuming.
+2. Update the main memory with only durable current facts; add a decision or
+   runbook file when the record is large enough to deserve a stable home.
+3. Before committing, confirm all material actually read is either in the
+   evidence index or explicitly marked excluded; every conclusion has evidence
+   or an inference label; every user-approved change has a validation result or
+   unresolved status; and no secret, raw chat dump, or unconfirmed source copy
+   is present.
+4. Attach every approved evidence file as a source snapshot and link it from
+   the evidence index. For material that cannot be attached, retain its safe
+   identity/metadata and the recovery path instead of silently omitting it.
+5. In the final response, report the archive path, durable files updated,
+   evidence-item count, attachment count, excluded-item count, and any
+   verification gaps.
 
 Suggested commit messages:
 
