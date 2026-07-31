@@ -49,9 +49,9 @@ Full-history read trigger:
 Save/end trigger:
 
 - `保存记忆`
-- `保存完整记忆`（保留完整证据链、时间线和附件候选；须确认附件后再提交）
+- `保存完整记忆`（保留完整证据链、时间线和安全附件；自动全选保存）
 - `保存记忆并归档资料`（先列出候选资料，须经用户明确确认后才归档）
-- `保存完整记忆并归档资料`（`保存完整记忆` 的显式同义写法）
+- `保存完整记忆并归档资料`（`保存完整记忆` 的显式同义写法；自动全选安全附件）
 
 Operational triggers:
 
@@ -130,7 +130,7 @@ with the rules below.
 - Do not dump full raw chat logs, screenshot base64, or huge command logs.
 - Respect exclusions written in `$BRAIN_DIR/<projectName>/README.md`.
 - Stage only files changed inside the relevant `brain/<projectName>` directory and root brain README if intentionally updated.
-- Never copy, stage, commit, or push an original local file merely because it was read during a session. Original files require the confirmed material-snapshot workflow below.
+- Never copy, stage, commit, or push an original local file merely because it was read during a session, except for safe candidates automatically selected by `保存完整记忆`. Other material snapshots require the confirmed workflow below.
 - A private Git remote is not a reason to weaken secret handling: never archive real passwords, tokens, private keys, `.env` files, or packet captures. Do not reveal excluded file contents in a candidate list.
 
 ## Memory Layers
@@ -146,7 +146,7 @@ Use a mixed memory model:
   - Create only for substantive project work.
 - Material snapshots: `$BRAIN_DIR/<projectName>/sources/YYYY/MM/YYYY-MM-DD-<archiveTopic>/`
   - Store user-approved, recoverable copies of a small, bounded set of source files used in one session.
-  - Create them only after the explicit attachment-candidate confirmation used by `保存完整记忆` or `保存记忆并归档资料`; never create them during ordinary `保存记忆`.
+  - Create them automatically for all safe candidates during `保存完整记忆`, or after explicit confirmation during `保存记忆并归档资料`; never create them during ordinary `保存记忆`.
 - Decisions: `$BRAIN_DIR/<projectName>/decisions/*.md`
   - Optional.
   - Use only for major durable decisions that deserve a standalone record.
@@ -281,9 +281,9 @@ When the user says `记录记忆 <内容>`:
 Use `记录记忆` for short candidate facts, reminders, or follow-up items. Use
 `保存记忆` for full session archival and Git sync.
 
-## Confirmed Material Snapshot Workflow
+## Material Snapshot Workflow
 
-When the user says `保存记忆并归档资料`, `保存完整记忆`, or `保存完整记忆并归档资料`, use a two-phase workflow. The
+When the user says `保存记忆并归档资料`, use a two-phase workflow. The
 conversation archive, durable memory updates, and approved material copies are
 saved together only after the user confirms the exact files.
 
@@ -316,9 +316,8 @@ saved together only after the user confirms the exact files.
 1. Accept only the files explicitly confirmed by the user. Re-check each file
    is a regular file and repeat the secret/safety scan immediately before copy.
    If it changed after Phase 1, show its new metadata and ask again.
-2. Run the matching Save / End Workflow (`保存完整记忆` uses the Complete Save
-   Workflow), but before its pre-commit safety check, copy each approved file
-   without moving or modifying its local original into:
+2. Run the normal Save / End Workflow, but before its pre-commit safety check,
+   copy each approved file without moving or modifying its local original into:
 
 ```text
 sources/YYYY/MM/YYYY-MM-DD-<archiveTopic>/files/
@@ -425,13 +424,21 @@ conversations/YYYY/MM/YYYY-MM-DD-<archiveTopic>.md
 
 ## Complete Save Workflow
 
-When the user says `保存完整记忆`, complete the Confirmed Material Snapshot
-Workflow's candidate-review phase first. After the user confirms the exact
-attachments, follow the Save / End Workflow, add the following to the
-conversation archive before its pre-commit safety check, and perform the
-completeness gate. Do not create an attachment copy until the confirmation.
+When the user says `保存完整记忆` or `保存完整记忆并归档资料`, follow the
+Save / End Workflow without asking for attachment confirmation. Before its
+pre-commit safety check, perform the automatic attachment and completeness
+gate below.
 
-1. Add these sections to the archive:
+1. Build the bounded candidate list defined in the Material Snapshot Workflow
+   from files actually read this session or explicitly supplied by the user.
+   Select every safe regular file up to 25 MiB automatically; do not show a
+   candidate prompt or wait for a reply.
+2. Exclude secret-looking files, captures, symlinks, directories, and files
+   over 25 MiB. Do not copy them or ask to override the exclusion; record only
+   their safe identity/category and recovery path in the evidence index.
+3. Copy each automatically selected file and create its manifest by following
+   the Confirmed Snapshot and Save steps 2–5, without the confirmation step.
+4. Add these sections to the archive:
    - `证据索引`: every material actually read this session, its path/URL or
      identity, purpose, and modification time/revision/hash when available.
      Label inaccessible, excluded, or sensitive material without exposing its
@@ -444,17 +451,17 @@ completeness gate. Do not create an attachment copy until the confirmation.
      remaining gaps, risks, and any safe rollback/recovery path.
    - `续办清单`: concrete owner-free next actions plus an ordered list of
      files/archives to read first when resuming.
-2. Update the main memory with only durable current facts; add a decision or
+5. Update the main memory with only durable current facts; add a decision or
    runbook file when the record is large enough to deserve a stable home.
-3. Before committing, confirm all material actually read is either in the
+6. Before committing, confirm all material actually read is either in the
    evidence index or explicitly marked excluded; every conclusion has evidence
    or an inference label; every user-approved change has a validation result or
    unresolved status; and no secret, raw chat dump, or unconfirmed source copy
    is present.
-4. Attach every approved evidence file as a source snapshot and link it from
-   the evidence index. For material that cannot be attached, retain its safe
+7. Link every automatically selected source snapshot from the evidence index.
+   For material that cannot be attached, retain its safe
    identity/metadata and the recovery path instead of silently omitting it.
-5. In the final response, report the archive path, durable files updated,
+8. In the final response, report the archive path, durable files updated,
    evidence-item count, attachment count, excluded-item count, and any
    verification gaps.
 
